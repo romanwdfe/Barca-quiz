@@ -1,0 +1,416 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BARÇA QUIZ</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#080d1b;
+ color:white;
+}
+header{
+ padding:25px 20px;
+ text-align:center;
+ background:linear-gradient(120deg,#092b70,#a50035);
+ border-bottom:3px solid #edbb00;
+}
+header h1{font-size:35px;margin:5px}
+header p{color:#ddd}
+.container{max-width:1000px;margin:auto;padding:20px}
+.stats{
+ display:flex;gap:12px;justify-content:center;
+ flex-wrap:wrap;margin:20px 0;
+}
+.stat{
+ background:#151f36;padding:15px 25px;
+ border-radius:12px;text-align:center;flex:1;
+ min-width:110px;
+}
+.stat strong{display:block;font-size:25px;color:#edbb00}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:15px;
+}
+.quiz-card{
+ background:#151f36;
+ border:1px solid #293858;
+ padding:20px;border-radius:15px;
+ cursor:pointer;transition:.2s;
+}
+.quiz-card:hover{
+ transform:translateY(-4px);
+ border-color:#edbb00;
+}
+.quiz-card h3{margin:0 0 10px;color:#edbb00}
+.quiz-card p{color:#b9c5dc;font-size:14px}
+button{
+ background:#c6003d;color:white;
+ border:0;padding:13px 20px;
+ border-radius:9px;font-weight:bold;
+ cursor:pointer;font-size:15px;
+}
+button:hover{background:#edbb00;color:#111}
+.secondary{background:#263957}
+#game{display:none}
+.progress{
+ height:9px;background:#293858;
+ border-radius:20px;overflow:hidden;margin:20px 0;
+}
+.progress div{
+ height:100%;background:#edbb00;width:0%;
+}
+.question-box{
+ background:#151f36;padding:25px;
+ border-radius:16px;border:1px solid #293858;
+}
+.question-box h2{line-height:1.4}
+.option{
+ display:block;width:100%;text-align:left;
+ background:#24324e;margin:10px 0;
+ border:2px solid transparent;
+}
+.option.selected{border-color:#edbb00;background:#354b70}
+.option.correct{background:#126b46}
+.option.wrong{background:#9e243b}
+input{
+ width:100%;padding:15px;
+ background:#0b1428;color:white;
+ border:2px solid #354969;border-radius:9px;
+ font-size:17px;margin:15px 0;
+}
+.feedback{margin:15px 0;font-weight:bold;line-height:1.5}
+#result{display:none;text-align:center}
+.big-score{font-size:55px;color:#edbb00}
+footer{text-align:center;padding:30px;color:#75849e}
+@media(max-width:500px){
+ header h1{font-size:27px}
+ .container{padding:13px}
+ .question-box{padding:17px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🔵🔴 BARÇA QUIZ</h1>
+<p>Wie gut kennst du den FC Barcelona?</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+ <div class="stat"><strong id="points">0</strong>Punkte</div>
+ <div class="stat"><strong id="done">0/10</strong>Quizze</div>
+ <div class="stat"><strong id="best">0</strong>Highscore</div>
+</div>
+
+<div id="menu">
+<h2>🏆 Wähle dein Quiz</h2>
+<p>10 Quizze mit jeweils 5 Fragen. Insgesamt 50 Fragen!</p>
+<div class="grid" id="quizGrid"></div>
+</div>
+
+<div id="game">
+<button class="secondary" onclick="back()">← Zurück</button>
+<h2 id="quizTitle"></h2>
+<div class="progress"><div id="bar"></div></div>
+<p id="counter"></p>
+
+<div class="question-box">
+<h2 id="question"></h2>
+<div id="answers"></div>
+<div class="feedback" id="feedback"></div>
+<button id="next" onclick="nextQuestion()" disabled>Weiter →</button>
+</div>
+</div>
+
+<div id="result">
+<h1>🏆 Quiz beendet!</h1>
+<div class="big-score" id="score"></div>
+<h2 id="resultText"></h2>
+<p id="resultDetail"></p>
+<button onclick="back()">Zurück zur Übersicht</button>
+</div>
+
+</div>
+
+<footer>BARÇA QUIZ · MÉS QUE UN CLUB 🔵🔴</footer>
+
+<script>
+const quizzes = [
+{
+title:"🏆 Titel und Pokale",
+questions:[
+["Wie viele Champions-League-Titel hat Barça?",["3","4","5","6"],"5", "choice"],
+["Wie viele spanische Meisterschaften hat Barça bis 2026 gewonnen?",["27","28","29","30"],"29","choice"],
+["Wie viele Copa-del-Rey-Titel hat Barça?",["28","30","32","34"],"32","choice"],
+["Wie viele UEFA-Supercups hat Barça gewonnen?",null,"5","text"],
+["Wie viele FIFA-Klub-Weltmeisterschaften hat Barça?",["2","3","4","5"],"3","choice"]
+]
+},
+{
+title:"👑 Vereinsgeschichte",
+questions:[
+["In welchem Jahr wurde der FC Barcelona gegründet?",["1899","1905","1912","1920"],"1899","choice"],
+["Wer gründete den FC Barcelona?",["Johan Cruyff","Joan Gamper","Lionel Messi","Pep Guardiola"],"Joan Gamper","choice"],
+["In welchem Land wurde Barça gegründet?",null,"Spanien","text"],
+["Wie heißt das berühmte Vereinsmotto?",["Hala Madrid","Més que un club","Visca Catalunya","Força Real"],"Més que un club","choice"],
+["Welche Farben trägt Barça traditionell?",null,"Blau und Rot","text"]
+]
+},
+{
+title:"⭐ Legendäre Spieler",
+questions:[
+["Wer ist Barças Rekordtorschütze?",["Ronaldinho","Xavi","Lionel Messi","Luis Suárez"],"Lionel Messi","choice"],
+["Welche Rückennummer trug Messi hauptsächlich?",["7","9","10","11"],"10","choice"],
+["Aus welchem Land kommt Ronaldinho?",null,"Brasilien","text"],
+["Wer bildete mit Messi und Suárez das berühmte MSN-Trio?",["Neymar","Iniesta","Pedro","Piqué"],"Neymar","choice"],
+["Auf welcher Position spielte Xavi hauptsächlich?",null,"Mittelfeld","text"]
+]
+},
+{
+title:"🧠 Trainer und Legenden",
+questions:[
+["Wer trainierte Barça während der Saison 2008/09?",["Luis Enrique","Pep Guardiola","Ronald Koeman","Xavi"],"Pep Guardiola","choice"],
+["Wer war Trainer beim Champions-League-Sieg 2015?",["Pep Guardiola","Hansi Flick","Luis Enrique","Tito Vilanova"],"Luis Enrique","choice"],
+["Welcher Trainer war früher selbst Barça-Spieler?",["Xavi","Alle drei","Ancelotti","Mourinho"],"Xavi","choice"],
+["Wer gewann mit Barça 2009 das Sextuple?",null,"Pep Guardiola","text"],
+["Welcher Spieler war für seine berühmten Dribblings bekannt?",["Ronaldinho","Busquets","Puyol","Ter Stegen"],"Ronaldinho","choice"]
+]
+},
+{
+title:"⚽ Champions League",
+questions:[
+["In welchem Jahr gewann Barça seine erste Champions League?",["1988","1992","1999","2006"],"1992","choice"],
+["Gegen wen gewann Barça das Finale 2015?",["Real Madrid","Chelsea","Juventus","Bayern"],"Juventus","choice"],
+["Wo fand das Champions-League-Finale 2011 statt?",null,"Wembley","text"],
+["Wie viele Champions-League-Titel gewann Barça zwischen 2006 und 2015?",["2","3","4","5"],"4","choice"],
+["Wer erzielte im Finale 2009 gegen Manchester United ein Tor?",["Messi","Xavi","Piqué","Alle drei"],"Messi","choice"]
+]
+},
+{
+title:"🔥 El Clásico",
+questions:[
+["Gegen welchen Verein spielt Barça El Clásico?",["Atlético Madrid","Real Madrid","Sevilla","Valencia"],"Real Madrid","choice"],
+["Wie heißt Real Madrids Stadion?",null,"Santiago Bernabéu","text"],
+["Wie heißt das Stadion von Barça?",["Metropolitano","Mestalla","Spotify Camp Nou","San Mamés"],"Spotify Camp Nou","choice"],
+["Wie heißt das Duell zwischen Barça und Real Madrid?",null,"El Clásico","text"],
+["Welcher Barça-Spieler erzielte 2017 das berühmte Last-Minute-Siegtor im Clásico?",["Messi","Neymar","Suárez","Iniesta"],"Messi","choice"]
+]
+},
+{
+title:"🏟️ Stadion und Verein",
+questions:[
+["In welcher Stadt spielt der FC Barcelona?",["Madrid","Sevilla","Barcelona","Valencia"],"Barcelona","choice"],
+["Wie heißt das Trainingszentrum von Barça?",null,"Ciutat Esportiva Joan Gamper","text"],
+["Wie werden Barça-Fans häufig genannt?",["Culés","Madridistas","Gunners","Reds"],"Culés","choice"],
+["In welcher Region liegt Barcelona?",null,"Katalonien","text"],
+["Welche Sportart ist die bekannteste Abteilung des Vereins?",["Basketball","Fußball","Handball","Tennis"],"Fußball","choice"]
+]
+},
+{
+title:"💎 Rekorde und besondere Fakten",
+questions:[
+["Wie viele Tore erzielte Messi für Barça in offiziellen Spielen?",["672","500","700","450"],"672","choice"],
+["Welches Jahr war Barças erstes Triple-Jahr?",["2006","2009","2011","2015"],"2009","choice"],
+["Was bedeutet ein Triple im Fußball?",null,"Drei Titel in einer Saison","text"],
+["Welche Mannschaft gewann Barça 6:1 im Jahr 2017?",["Chelsea","PSG","Juventus","Arsenal"],"PSG","choice"],
+["Welcher Spieler erzielte das entscheidende Tor im Champions-League-Finale 1992?",["Ronald Koeman","Romário","Stoichkov","Laudrup"],"Ronald Koeman","choice"]
+]
+},
+{
+title:"🔴🔵 Spielerwissen",
+questions:[
+["Aus welchem Land stammt Lamine Yamal?",["Frankreich","Spanien","Brasilien","Portugal"],"Spanien","choice"],
+["Welcher ehemalige Barça-Spieler trägt den Spitznamen El Pistolero?",null,"Luis Suárez","text"],
+["Wer war als Innenverteidiger und Kapitän bekannt?",["Carles Puyol","Neymar","David Villa","Pedro"],"Carles Puyol","choice"],
+["Aus welchem Land kommt Andrés Iniesta?",null,"Spanien","text"],
+["Welcher Torwart spielte viele Jahre für Barça?",["Iker Casillas","Víctor Valdés","Courtois","Buffon"],"Víctor Valdés","choice"]
+]
+},
+{
+title:"👑 Das große Barça-Finale",
+questions:[
+["Wie viele Champions-League-Titel hatte Barça bis Dezember 2026?",["4","5","6","7"],"5","choice"],
+["In welchem Jahr gewann Barça das Finale gegen Arsenal?",["2005","2006","2008","2009"],"2006","choice"],
+["Wer war Barças Trainer beim Champions-League-Sieg 2006?",null,"Frank Rijkaard","text"],
+["Wie viele Copa-del-Rey-Titel hat Barça laut Vereinsliste?",["30","31","32","33"],"32","choice"],
+["Was bedeutet die Abkürzung FCB?",null,"Futbol Club Barcelona","text"]
+]
+}
+];
+
+let quizIndex=0;
+let questionIndex=0;
+let points=0;
+let currentScore=0;
+let answered=false;
+let completed=0;
+let best=Number(localStorage.getItem("barcaBest")||0);
+let selected="";
+
+document.getElementById("best").textContent=best;
+
+function renderMenu(){
+ document.getElementById("quizGrid").innerHTML=quizzes.map((q,i)=>`
+ <div class="quiz-card" onclick="startQuiz(${i})">
+ <h3>${q.title}</h3>
+ <p>5 Fragen · 5 mögliche Punkte</p>
+ <button>Quiz starten →</button>
+ </div>`).join("");
+ updateStats();
+}
+
+function updateStats(){
+ document.getElementById("points").textContent=points;
+ document.getElementById("done").textContent=completed+"/10";
+ document.getElementById("best").textContent=best;
+}
+
+function startQuiz(i){
+ quizIndex=i;
+ questionIndex=0;
+ currentScore=0;
+ document.getElementById("menu").style.display="none";
+ document.getElementById("result").style.display="none";
+ document.getElementById("game").style.display="block";
+ document.getElementById("quizTitle").textContent=quizzes[i].title;
+ showQuestion();
+}
+
+function showQuestion(){
+ answered=false;
+ selected="";
+ const q=quizzes[quizIndex].questions[questionIndex];
+ document.getElementById("counter").textContent=
+ "Frage "+(questionIndex+1)+" von 5";
+ document.getElementById("bar").style.width=
+ (questionIndex/5*100)+"%";
+ document.getElementById("question").textContent=q[0];
+ document.getElementById("feedback").textContent="";
+ document.getElementById("next").disabled=true;
+ document.getElementById("next").textContent=
+ questionIndex===4?"Ergebnis anzeigen":"Weiter →";
+
+ const area=document.getElementById("answers");
+ area.innerHTML="";
+
+ if(q[3]==="choice"){
+ q[1].forEach(option=>{
+  const btn=document.createElement("button");
+  btn.className="option";
+  btn.textContent=option;
+  btn.onclick=()=>chooseAnswer(option,btn);
+  area.appendChild(btn);
+ });
+ }else{
+ const input=document.createElement("input");
+ input.placeholder="Deine Antwort eingeben...";
+ input.id="writtenAnswer";
+ area.appendChild(input);
+ const btn=document.createElement("button");
+ btn.textContent="Antwort prüfen";
+ btn.onclick=()=>checkWritten();
+ area.appendChild(btn);
+ }
+}
+
+function chooseAnswer(value,btn){
+ if(answered)return;
+ selected=value;
+ document.querySelectorAll(".option").forEach(b=>{
+ b.classList.remove("selected");
+ });
+ btn.classList.add("selected");
+ checkAnswer(value);
+}
+
+function checkWritten(){
+ const input=document.getElementById("writtenAnswer");
+ if(!input || !input.value.trim() || answered)return;
+ checkAnswer(input.value.trim());
+}
+
+function normalize(s){
+ return s.toLowerCase().trim()
+ .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ .replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ");
+}
+
+function checkAnswer(value){
+ if(answered)return;
+ answered=true;
+ const q=quizzes[quizIndex].questions[questionIndex];
+ const correct=normalize(value)===normalize(q[2]);
+ if(correct){
+ currentScore++;
+ document.getElementById("feedback").textContent="✅ Richtig! +1 Punkt";
+ document.getElementById("feedback").style.color="#40e69b";
+ }else{
+ document.getElementById("feedback").textContent=
+ "❌ Leider falsch. Richtige Antwort: "+q[2];
+ document.getElementById("feedback").style.color="#ff718a";
+ }
+
+ if(q[3]==="choice"){
+ document.querySelectorAll(".option").forEach(b=>{
+ if(normalize(b.textContent)===normalize(q[2]))
+ b.classList.add("correct");
+ else if(normalize(b.textContent)===normalize(value))
+ b.classList.add("wrong");
+ b.disabled=true;
+ });
+ }else{
+ document.getElementById("writtenAnswer").disabled=true;
+ }
+ document.getElementById("next").disabled=false;
+}
+
+function nextQuestion(){
+ if(!answered)return;
+ if(questionIndex<4){
+ questionIndex++;
+ showQuestion();
+ }else{
+ finishQuiz();
+ }
+}
+
+function finishQuiz(){
+ document.getElementById("game").style.display="none";
+ document.getElementById("result").style.display="block";
+ points+=currentScore;
+ completed++;
+ if(points>best){
+ best=points;
+ localStorage.setItem("barcaBest",best);
+ }
+ document.getElementById("score").textContent=currentScore+"/5";
+ document.getElementById("resultText").textContent=
+ currentScore===5?"PERFEKT! VISCA BARÇA! 🔥":
+ currentScore>=3?"Stark gespielt! 🔵🔴":
+ "Weiter trainieren! Du schaffst das!";
+ document.getElementById("resultDetail").textContent=
+ "Du hast "+currentScore+" von 5 Fragen richtig beantwortet.";
+ updateStats();
+}
+
+function back(){
+ document.getElementById("game").style.display="none";
+ document.getElementById("result").style.display="none";
+ document.getElementById("menu").style.display="block";
+ renderMenu();
+}
+
+renderMenu();
+</script>
+</body>
+</html>
